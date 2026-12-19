@@ -1,0 +1,29 @@
+name: Verify own-hour notes on Linux
+on:
+  push:
+    branches: [ci/notes-26-after]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
+        with:
+          enable-cache: false
+      - name: Check the patch commit
+        run: |
+          git checkout --detach 5a7dc663f20d8ee1d5a08d42857c6be8cae054da
+          git rev-parse HEAD
+          uv run --frozen --extra dev --extra mcp pytest -q tests/test_life.py -k 'own_hour_previews or own_hour_limits'
+          uv run --frozen --extra dev --extra mcp ruff check mnemos
+      - name: Test the complete suite
+        run: uv run --frozen --extra dev --extra mcp pytest -q
